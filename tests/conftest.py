@@ -1,6 +1,7 @@
 #Shared Room for all the tests to run
 import os
 import pytest
+import requests
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -18,7 +19,7 @@ if not TEST_DB_URL.endswith("_test"):       #If it doesn't pass the test, raise 
 test_engine = create_engine(TEST_DB_URL)    #Create the test engine
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
 
-@pytest.fixture(scope="session", autouse=True)
+@pytest.fixture(scope="session")
 def setup_database():
     Base.metadata.drop_all(bind=test_engine)    #Create the tables in the test DB
     Base.metadata.create_all(bind=test_engine)  #Recreates the empty books table in the DB; clean empty table for use
@@ -26,8 +27,8 @@ def setup_database():
     Base.metadata.drop_all(bind=test_engine)    #Drop tables after all tests are done (optional cleanup)
 
 
-@pytest.fixture(autouse=True)                                   #Run this automatically before every single test 
-def clean_db():                                                 #The name/label for this database
+@pytest.fixture
+def clean_db():                                                #The name/label for this database
     with test_engine.connect() as conn:                         #Before every single test, empty the table
         conn.execute(Base.metadata.tables["books"].delete())    #Run SQL Delete for books table so next test starts with a blank slate
         conn.commit()                                           #Commit the transaction so the deletion isn't rolled back
@@ -62,3 +63,21 @@ def created_book(client, api_key_headers):                      #Defines the new
         headers = api_key_headers                               #Passes in the dictionary from the first fixture
     )
     return response.json()                                      #Returns the server's JSON response
+
+import requests
+
+class MockResponse:
+    def __init__(self, json_data, status_code, url=""):
+        self.json_data = json_data
+        self.status_code = status_code
+        self.text = "Mock error text"
+        self.url = url
+
+    def json(self):
+        return self.json_data
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            error = requests.exceptions.HTTPError(f"{self.status_code} Error")
+            error.response = self
+            raise error

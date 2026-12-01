@@ -6,6 +6,7 @@ load_dotenv()                                           #Reads all the lines
 
 DATABASE_URL = os.getenv("DATABASE_URL")                #Checks for URL enviornment variable 
 BOOKS_API_KEY = os.getenv("BOOKS_API_KEY")              #Checks for API Key enviornment variable 
+FRED_API_KEY = os.getenv("FRED_API_KEY")                #Checks for FRED Key, but app will still start without it
 
 if not DATABASE_URL: 
     raise ValueError("ERROR: DATABASE_URL missing from the .env file")  #Crash if the URL is missing 

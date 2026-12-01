@@ -45,3 +45,11 @@ git push
 - `schemas.py`: Pydantic models for data validation.
 - `routers/books.py`: All the endpoints for the `/books` resource.
 - `models.py`: SQLAlchemy database models.
+
+## Weather Client
+
+The `clients/weather.py` script fetches weather data for multiple locations.
+
+To run:
+```bash
+python -m clients.weather

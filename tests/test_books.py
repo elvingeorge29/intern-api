@@ -1,4 +1,5 @@
 import pytest 
+pytestmark = pytest.mark.usefixtures("setup_database", "clean_db")
 
 # GET Tests 
 
