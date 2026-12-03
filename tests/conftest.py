@@ -28,10 +28,12 @@ def setup_database():
 
 
 @pytest.fixture
-def clean_db():                                                #The name/label for this database
-    with test_engine.connect() as conn:                         #Before every single test, empty the table
-        conn.execute(Base.metadata.tables["books"].delete())    #Run SQL Delete for books table so next test starts with a blank slate
-        conn.commit()                                           #Commit the transaction so the deletion isn't rolled back
+def clean_db():                                                     #The name/label for this database
+    with test_engine.connect() as conn:                             #Before every single test, empty the table
+        conn.execute(Base.metadata.tables["books"].delete())        #Run SQL Delete for books table so next test starts with a blank slate
+        conn.execute(Base.metadata.tables["daily_weather"].delete())
+        conn.execute(Base.metadata.tables["commodity_prices"].delete())
+        conn.commit()                                               #Commit the transaction so the deletion isn't rolled back
     yield
 
 @pytest.fixture
@@ -64,20 +66,26 @@ def created_book(client, api_key_headers):                      #Defines the new
     )
     return response.json()                                      #Returns the server's JSON response
 
-import requests
-
 class MockResponse:
-    def __init__(self, json_data, status_code, url=""):
-        self.json_data = json_data
-        self.status_code = status_code
-        self.text = "Mock error text"
-        self.url = url
+    def __init__(self, json_data, status_code, url=""):         #Runs when creating a new MockResponse
+        self.json_data = json_data                              #Save fake data so .json() can return 
+        self.status_code = status_code                          #Save the status code so raise_for_status can check it 
+        self.text = "Mock error text"                           #Fake error text for errors
+        self.url = url                                          #Save URL 
 
-    def json(self):
-        return self.json_data
+    def json(self):                         #Mimics .json() method 
+        return self.json_data               #Returns saved fake data 
 
-    def raise_for_status(self):
-        if self.status_code >= 400:
+    def raise_for_status(self):             #Mimics the real raise method
+        if self.status_code >= 400:         #Returns the fake data saved 
             error = requests.exceptions.HTTPError(f"{self.status_code} Error")
-            error.response = self
-            raise error
+            error.response = self           #Attach error to the response 
+            raise error                     #Throw error message 
+
+@pytest.fixture                 
+def db():
+    db = TestingSessionLocal()          #Open session to test database 
+    try: 
+        yield db                        #Hand the session to the test 
+    finally:
+        db.close()                      
