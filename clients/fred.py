@@ -2,7 +2,7 @@ import requests
 from config import FRED_API_KEY
 from datetime import datetime, timedelta
 from datetime import date
-from database import SessionLocal
+import database
 from storage import save_prices
 
 SERIES = [          #Equivalent to locations in weather API
@@ -18,7 +18,7 @@ LOOKBACK_DAYS = 365     #One year history instead of decades of history
 def to_price(series_id, observation):   #Function to convert FRED strings to a clean dictionary
     date_str = observation["date"]
     value_str = observation["value"]
-    date_obj = date.fromisoformat(date_str)
+    date_obj = date.fromisoformat(date_str)     #Converted the date string to a date Object for Postgres 
     if value_str == ".":    #"." is used for missing values
         return {"series_id": series_id, "date": date_obj, "value": None}        #None means there's no data found
     return {"series_id": series_id, "date": date_obj, "value": float(value_str)}
@@ -31,7 +31,7 @@ def fetch_observations(series_id, start):   #Makes the HTTP request to FRED
         "series_id": series_id,
         "api_key": FRED_API_KEY,
         "file_type": "json",
-        "observation_start": start_date
+        "observation_start": start
     }
     try:
         response = requests.get(url, params=params, timeout=10)
@@ -46,12 +46,14 @@ def fetch_observations(series_id, start):   #Makes the HTTP request to FRED
         print(f"Network Error occurred for {series_id}.")   #Print a generic message, but NOT the exception (which might have the key)
         return None
 
+from datetime import datetime, timedelta 
+
 def fetch_all():
+    start_date = (datetime.now() - timedelta(days=LOOKBACK_DAYS)).strftime("%Y-%m-%d")
     results = []
     all_prices = []                     #List to hold te daily prices
     for series in SERIES:
-        observations = fetch_observations(series["id"], LOOKBACK_DAYS)
-
+        observations = fetch_observations(series["id"], start_date)
         if observations is None:
             results.append({
                 "name": series["name"],
@@ -71,7 +73,6 @@ def fetch_all():
                 break
                 
         missing_count = sum(1 for day in converted if day["value"] is None)      #Count how many values were missing from days
-        
         results.append({        #Adding summary dictionary to results list
             "name": series["name"],
             "latest": latest_valid,
@@ -92,16 +93,19 @@ def save(prices):
 
 def main():
     import sys
-    
+
     if not FRED_API_KEY:            #Check for the key
         print("ERROR: FRED_API_KEY is missing. Add it to .env file.")
         sys.exit(1)
         
     results, all_prices = fetch_all()       #Fetch the data
     
-    saved_count = save(all_prices)          #Save the prices to the database
-    print(f"Saved {saved_count} commodity price rows to the database.")
-    
+    try: 
+        saved_count = save(all_prices)
+        print(f"Saved {saved_count} commodity rows to that database")
+    except Exception as e:
+        print(f"ERROR: Failed to save commodity data: {e}")
+        sys.exit(1)
     failed = False      #Print the summary
     for r in results:
         if r["latest"]:

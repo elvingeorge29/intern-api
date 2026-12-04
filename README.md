@@ -53,3 +53,22 @@ The `clients/weather.py` script fetches weather data for multiple locations.
 To run:
 ```bash
 python -m clients.weather
+
+## Database Tables
+
+The application uses three tables:
+
+- `books`: Stores book records (for the Book API).
+- `daily_weather`: Stores daily weather data for multiple locations.
+- `commodity_prices`: Stores daily commodity prices from FRED.
+
+### Primary Keys
+
+- `daily_weather`: Composite key (`location_name`, `date`)
+- `commodity_prices`: Composite key (`series_id`, `date`)
+
+The composite keys make duplicate rows impossible. Running the clients multiple times will not create duplicates.
+
+### Upsert Behavior
+
+Both `storage.save_weather()` and `storage.save_prices()` use SQLAlchemy's `ON CONFLICT DO UPDATE` to ensure idempotency. If a row already exists, it is updated with the new values instead of being duplicated.

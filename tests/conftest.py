@@ -26,7 +26,6 @@ def setup_database():
     yield
     Base.metadata.drop_all(bind=test_engine)    #Drop tables after all tests are done (optional cleanup)
 
-
 @pytest.fixture
 def clean_db():                                                     #The name/label for this database
     with test_engine.connect() as conn:                             #Before every single test, empty the table
@@ -88,4 +87,17 @@ def db():
     try: 
         yield db                        #Hand the session to the test 
     finally:
-        db.close()                      
+        db.close()                  
+
+@pytest.fixture(autouse=True)
+def no_real_requests(monkeypatch):      
+    def mock_get(*args, **kwargs):      #Create a fake version of requests.get
+        pytest.fail("Test tried to make a real network request!")       #If a test calls, fail the test 
+    monkeypatch.setattr(requests, "get", mock_get)      #Replace the real requests with the fake one
+
+@pytest.fixture(autouse=True)
+def no_real_db_sessions(monkeypatch):       
+    def mock_session():                 #Create a fake version of session local 
+        pytest.fail("Test tried to open a real database session!")      #If a test calls, fail the test 
+    monkeypatch.setattr("clients.weather.database.SessionLocal", mock_session)   #Replace the real sessionlocal in weather.py with the fake one
+    monkeypatch.setattr("clients.fred.database.SessionLocal", mock_session)      #Replace the real sessionlocal in fred.py with the fake one

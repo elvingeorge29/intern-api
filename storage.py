@@ -1,3 +1,4 @@
+#File that handles database write; upsert data and 
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 from models import DailyWeather, CommodityPrice

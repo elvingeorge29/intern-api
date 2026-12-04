@@ -1,7 +1,7 @@
 import requests
 import sys
 from datetime import datetime, timedelta, date
-from database import SessionLocal
+import database
 from storage import save_weather
 
 LOCATIONS = [
@@ -42,7 +42,7 @@ def to_days(location_name, data):       #Extract parallel JSON arrays & converts
     for date_str, high, low, precip in zip (dates, highs, lows, precips, strict = True):     #Strict = True, crash if arrays dont match in length
         day_record = {
             "location": location_name,
-            "date": date.fromisoformat(date_str),
+            "date": date.fromisoformat(date_str),       #Converting the date string to a date object for Postgres
             "high_c": high,
             "low_c": low,
             "precip_mm": precip
