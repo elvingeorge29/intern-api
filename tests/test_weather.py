@@ -71,3 +71,42 @@ def test_fetch_all_one_fails(monkeypatch):  #Ensures that one failed location do
     #Should get 2 days for Test City, 0 for Fail City
     assert len(all_days) == 2
     assert failed == ["Fail City"]
+
+def test_fetch_daily_weather_sends_correct_params(monkeypatch):
+    captured_params = {}
+    def mock_get(url, params, timeout):
+        captured_params.update(params)
+        return MockResponse(SAMPLE_DATA, 200, url)
+    monkeypatch.setattr(requests, "get", mock_get)
+    fetch_daily_weather(40.0, -90.0)
+    assert captured_params["timezone"] == "auto"
+    assert captured_params["forecast_days"] == 0
+
+@pytest.mark.parametrize("error_class", [
+    requests.exceptions.ConnectionError,
+    requests.exceptions.Timeout
+])
+def test_fetch_daily_weather_network_errors(monkeypatch, error_class):
+    def mock_get(*args, **kwargs):
+        raise error_class("Network error")
+    monkeypatch.setattr(requests, "get", mock_get)
+    data = fetch_daily_weather(40.0, -90.0)
+    assert data is None
+
+def test_main_returns_1_on_failure(monkeypatch):
+    def mock_get(*args, **kwargs):
+        return MockResponse({"error": "Bad Request"}, 400)
+    monkeypatch.setattr(requests, "get", mock_get)
+    monkeypatch.setattr("clients.weather.save", lambda x: 0)
+    with pytest.raises(SystemExit) as e:
+        main()
+    assert e.value.code == 1
+
+def test_main_returns_0_on_success(monkeypatch):
+    def mock_get(*args, **kwargs):
+        return MockResponse(SAMPLE_DATA, 200)
+    monkeypatch.setattr(requests, "get", mock_get)
+    monkeypatch.setattr("clients.weather.save", lambda x: 1)
+    with pytest.raises(SystemExit) as e:
+        main()
+    assert e.value.code == 0

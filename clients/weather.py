@@ -63,7 +63,7 @@ def fetch_all(locations):       #Loops through all locations given
     return all_days, failed_locations       #Return successfull and unsuccessful locations
 
 def save(days):     
-    db = SessionLocal()
+    db = database.SessionLocal()
     try: 
         count = save_weather(db, days)
         return count
@@ -73,8 +73,12 @@ def save(days):
 def main():
     print("Fetching weather for all locations...")
     all_days, failed = fetch_all(LOCATIONS)     #successfull and unsuccessful locations
-    saved_count = save(all_days)
-    print(f"Saved {saved_count} weather rows to the database.")
+    try:
+        saved_count = save(all_days)
+        print(f"Saved {saved_count} weather rows to the database.")
+    except Exception as e:
+        print(f"ERROR: Failed to save weather data: {e}")
+        sys.exit(1)
     for day in all_days:              #Print the successful days
         print(f"{day['location']} | {day['date']} | High: {day['high_c']}°C | Low: {day['low_c']}°C | Precip: {day['precip_mm']}mm")
     if failed:                        #Print the failures

@@ -27,6 +27,6 @@ class CommodityPrice(Base):
     series_id = Column(String, primary_key = True)  #Composite Primary Key
     date = Column(Date, primary_key = True)
 
-    value = Column(Float)       #Commidity Value Data 
+    value = Column(Float(precision=53))       #Commidity Value Data 
 
     last_written = Column(DateTime(timezone = True), server_default = func.now())   #When row was last written

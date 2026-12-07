@@ -33,13 +33,6 @@ Make sure your virtual environment is active, then run:
 ```bash
 python -m pytest -v
 
-**4. Commit and Push**
-Stop the server if it's running (`Ctrl + C`), then run:
-```bash
-git add .
-git commit -m "Complete test suite with API key protection and bug-catching proof"
-git push
-
 ## Project Structure
 - `main.py`: The entry point. Connects the routers and initializes the app.
 - `schemas.py`: Pydantic models for data validation.
@@ -53,6 +46,7 @@ The `clients/weather.py` script fetches weather data for multiple locations.
 To run:
 ```bash
 python -m clients.weather
+```
 
 ## Database Tables
 

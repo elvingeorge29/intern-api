@@ -23,13 +23,12 @@ def to_price(series_id, observation):   #Function to convert FRED strings to a c
         return {"series_id": series_id, "date": date_obj, "value": None}        #None means there's no data found
     return {"series_id": series_id, "date": date_obj, "value": float(value_str)}
 
-def fetch_observations(series_id, start):   #Makes the HTTP request to FRED
+def fetch_observations(series_id, start, api_key):   #Makes the HTTP request to FRED
     url = "https://api.stlouisfed.org/fred/series/observations"
-    start_date = (datetime.now() - timedelta(days=LOOKBACK_DAYS)).strftime("%Y-%m-%d")          #Calculate the start date, subtract 365 days, formats it to YY-MM-DD
 
     params = {      #Parameters we pass
         "series_id": series_id,
-        "api_key": FRED_API_KEY,
+        "api_key": api_key,
         "file_type": "json",
         "observation_start": start
     }
@@ -53,7 +52,7 @@ def fetch_all():
     results = []
     all_prices = []                     #List to hold te daily prices
     for series in SERIES:
-        observations = fetch_observations(series["id"], start_date)
+        observations = fetch_observations(series["id"], start_date, FRED_API_KEY)
         if observations is None:
             results.append({
                 "name": series["name"],
@@ -83,7 +82,7 @@ def fetch_all():
     return results, all_prices 
 
 def save(prices):
-    db = SessionLocal()
+    db = database.SessionLocal()
     try: 
         count = save_prices(db, prices)
         return count 

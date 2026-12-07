@@ -1,6 +1,7 @@
 #File that handles database write; upsert data and 
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 from models import DailyWeather, CommodityPrice
 
 def save_weather(db: Session, days: list) -> int:
@@ -24,7 +25,8 @@ def save_weather(db: Session, days: list) -> int:
         set_={
             "temperature_2m_max": stmt.excluded.temperature_2m_max,
             "temperature_2m_min": stmt.excluded.temperature_2m_min,
-            "precipitation_mm": stmt.excluded.precipitation_mm
+            "precipitation_mm": stmt.excluded.precipitation_mm,
+            "last_written": func.now()
         }
     )
     
@@ -49,7 +51,8 @@ def save_prices(db: Session, prices: list) -> int:
     stmt = stmt.on_conflict_do_update(
         index_elements=["series_id", "date"],
         set_={
-            "value": stmt.excluded.value
+            "value": stmt.excluded.value,
+            "last_written": func.now()
         }
     )
     

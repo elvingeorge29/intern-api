@@ -2,6 +2,7 @@ import pytest
 from datetime import date
 from storage import save_weather, save_prices
 from models import DailyWeather, CommodityPrice
+from sqlalchemy import text
 
 pytestmark = pytest.mark.usefixtures("setup_database", "clean_db")      #Run setup_db to create tables
 
@@ -79,3 +80,33 @@ def test_save_prices_missing_value(db):         #A missing price is stored as nu
     save_prices(db, prices)                     #Save once
     result = db.query(CommodityPrice).filter_by(series_id="DCOILWTICO", date=date(2026, 11, 20)).first()
     assert result.value is None                 #Check that the value is NULL
+
+def test_save_weather_commits(db):                          #Check the data is actually committed
+    days = [                                                #Create fake weather data
+        {"location": "Test City", "date": date(2026, 11, 20), "high_c": 10.0, "low_c": 5.0, "precip_mm": 0.0},
+    ]
+    save_weather(db, days)      #Save the data
+
+    #Proves the data was committed to the database, not just visible in the current session
+    with db.get_bind().connect() as conn:
+        result = conn.execute(text("SELECT COUNT(*) FROM daily_weather WHERE location_name = 'Test City'")).scalar()
+    assert result == 1                             #Check that the row was committed
+
+def test_save_prices_commits(db):                           #Ensure the data is actually committed
+    prices = [                                              #Create fake price data
+        {"series_id": "DCOILWTICO", "date": date(2026, 11, 20), "value": 80.00},
+    ]
+    save_prices(db, prices)     #Save the data
+
+    with db.get_bind().connect() as conn:
+        result = conn.execute(text("SELECT COUNT(*) FROM commodity_prices WHERE series_id = 'DCOILWTICO'")).scalar()
+    assert result == 1                              #Check that the row was committed
+
+def test_save_weather_last_written_changes(db):
+    days = [{"location": "Test City", "date": date(2026, 11, 20), "high_c": 10.0, "low_c": 5.0, "precip_mm": 0.0}]
+    save_weather(db, days)
+    result_1 = db.query(DailyWeather).filter_by(location_name="Test City", date=date(2026, 11, 20)).first()
+    original_last_written = result_1.last_written
+    save_weather(db, days)
+    db.refresh(result_1)
+    assert original_last_written != result_1.last_written
