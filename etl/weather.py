@@ -1,0 +1,83 @@
+import sys
+from datetime import date
+from clients.weather import fetch_daily_weather
+from database import SessionLocal
+from storage import save_weather
+
+LOCATIONS = [
+    {"name": "Des Moines", "lat": 41.5868, "lon": -93.6250},
+    {"name": "Midland", "lat": 31.9974, "lon": -102.0779},
+    {"name": "Wichita", "lat": 37.6872, "lon": -97.3301}
+]
+
+def extract():
+    results = []
+    failed = []
+    for loc in LOCATIONS:
+        data = fetch_daily_weather(loc["lat"], loc["lon"])
+        if data is None:
+            failed.append(loc["name"])
+        else:
+            results.append({"location": loc["name"], "data": data})
+    return results, failed
+
+def transform(raw_data):
+    transformed = []
+    rejected = 0
+    for item in raw_data:
+        location = item["location"]
+        data = item["data"]
+        
+        dates = data["daily"]["time"]
+        highs = data["daily"]["temperature_2m_max"]
+        lows = data["daily"]["temperature_2m_min"]
+        precips = data["daily"]["precipitation_sum"]
+        
+        try:
+            for date_str, high, low, precip in zip(dates, highs, lows, precips, strict=True):
+                if high < -90 or high > 57 or low < -90 or low > 57:
+                    rejected += 1
+                    continue
+                row = {
+                    "location": location,
+                    "date": date.fromisoformat(date_str),
+                    "high_c": high,
+                    "low_c": low,
+                    "precip_mm": precip
+                }
+                transformed.append(row)
+        except ValueError:
+            rejected += len(dates)
+            transformed = [r for r in transformed if r["location"] != location]
+    return transformed, rejected
+
+def load(rows):
+    db = SessionLocal()
+    try:
+        count = save_weather(db, rows)
+        return count
+    finally:
+        db.close()
+
+def run():
+    print("Extracting weather data...")
+    raw_data, failed = extract()
+    
+    print(f"Transforming {len(raw_data)} locations...")
+    rows, rejected = transform(raw_data)
+    print(f"Transformed {len(rows)} rows, rejected {rejected}.")
+    
+    try:
+        saved = load(rows)
+        print(f"Saved {saved} rows to the database.")
+    except Exception as e:
+        print(f"ERROR: Failed to save data: {e}")
+        sys.exit(1)
+    
+    if failed:
+        print(f"Failed to fetch data for: {', '.join(failed)}")
+        sys.exit(1)
+    sys.exit(0)
+
+if __name__ == "__main__":
+    run()

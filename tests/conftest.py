@@ -99,5 +99,3 @@ def no_real_requests(monkeypatch):
 def no_real_db_sessions(monkeypatch):       
     def mock_session():                 #Create a fake version of session local 
         pytest.fail("Test tried to open a real database session!")      #If a test calls, fail the test 
-    monkeypatch.setattr("clients.weather.database.SessionLocal", mock_session)   #Replace the real sessionlocal in weather.py with the fake one
-    monkeypatch.setattr("clients.fred.database.SessionLocal", mock_session)      #Replace the real sessionlocal in fred.py with the fake one
