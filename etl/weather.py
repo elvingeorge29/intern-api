@@ -28,14 +28,27 @@ def transform(raw_data):
         location = item["location"]
         data = item["data"]
         
-        dates = data["daily"]["time"]
-        highs = data["daily"]["temperature_2m_max"]
-        lows = data["daily"]["temperature_2m_min"]
-        precips = data["daily"]["precipitation_sum"]
+        try:
+            dates = data["daily"]["time"]
+            highs = data["daily"]["temperature_2m_max"]
+            lows = data["daily"]["temperature_2m_min"]
+            precips = data["daily"]["precipitation_sum"]
+        except (KeyError, TypeError):
+            rejected += 1
+            continue
         
         try:
             for date_str, high, low, precip in zip(dates, highs, lows, precips, strict=True):
+                if high is None or low is None:
+                    rejected += 1
+                    continue
                 if high < -90 or high > 57 or low < -90 or low > 57:
+                    rejected += 1
+                    continue
+                if high < low:
+                    rejected += 1
+                    continue
+                if precip is not None and precip < 0:
                     rejected += 1
                     continue
                 row = {
@@ -46,7 +59,7 @@ def transform(raw_data):
                     "precip_mm": precip
                 }
                 transformed.append(row)
-        except ValueError:
+        except (ValueError, TypeError):
             rejected += len(dates)
             transformed = [r for r in transformed if r["location"] != location]
     return transformed, rejected
@@ -76,8 +89,8 @@ def run():
     
     if failed:
         print(f"Failed to fetch data for: {', '.join(failed)}")
-        sys.exit(1)
-    sys.exit(0)
+        return 1
+    return 0
 
 if __name__ == "__main__":
-    run()
+    sys.exit(run())

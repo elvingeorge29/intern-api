@@ -34,15 +34,23 @@ def transform(raw_data):
         series = item["series"]
         data = item["data"]
         for obs in data:
-            date_str = obs["date"]
-            value_str = obs["value"]
+            try:
+                date_str = obs["date"]
+                value_str = obs["value"]
+            except (KeyError, TypeError):
+                rejected += 1
+                continue
             
             if value_str == ".":
                 value = None
             else:
                 try:
                     value = float(value_str)
-                except ValueError:
+                except (ValueError, TypeError):
+                    rejected += 1
+                    continue
+                
+                if str(value).lower() == "nan" or value != value:
                     rejected += 1
                     continue
             
@@ -53,7 +61,7 @@ def transform(raw_data):
                     "value": value
                 }
                 transformed.append(row)
-            except ValueError:
+            except (ValueError, TypeError):
                 rejected += 1
     return transformed, rejected
 
@@ -66,6 +74,9 @@ def load(rows):
         db.close()
 
 def run():
+    if not FRED_API_KEY: 
+        print("ERROR: FRED_API_KEY is missing. Add it to .env file")
+        return 1 
     print("Extracting FRED data...")
     raw_data, failed = extract()
     
@@ -82,8 +93,8 @@ def run():
     
     if failed:
         print(f"Failed to fetch data for: {', '.join(failed)}")
-        sys.exit(1)
-    sys.exit(0)
+        return 1
+    return 0
 
 if __name__ == "__main__":
-    run()
+    sys.exit(run())
