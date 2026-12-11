@@ -1,4 +1,5 @@
 import requests
+from clients.retry import get_with_retry
 
 def fetch_daily_weather(latitude, longitude):
     url = "https://api.open-meteo.com/v1/forecast"
@@ -11,7 +12,7 @@ def fetch_daily_weather(latitude, longitude):
         "timezone": "auto"
     }
     try:
-        response = requests.get(url, params=params, timeout=10)
+        response = get_with_retry(url, params=params, timeout=10)
         response.raise_for_status()
         return response.json()
     except requests.exceptions.HTTPError as e:

@@ -66,7 +66,7 @@ def created_book(client, api_key_headers):                      #Defines the new
     return response.json()                                      #Returns the server's JSON response
 
 class MockResponse:
-    def __init__(self, json_data, status_code, url=""):         #Runs when creating a new MockResponse
+    def __init__(self, json_data, status_code, url="", headers=None):         #Runs when creating a new MockResponse
         self.json_data = json_data                              #Save fake data so .json() can return 
         self.status_code = status_code                          #Save the status code so raise_for_status can check it 
         self.text = "Mock error text"                           #Fake error text for errors
@@ -101,3 +101,11 @@ def no_real_db_sessions(monkeypatch):
         pytest.fail("Test tried to open a real database session!")      #If a test calls, fail the test 
         monkeypatch.setattr("etl.weather.SessionLocal", mock_session)
         monkeypatch.setattr("etl.fred.SessionLocal", mock_session)
+
+@pytest.fixture(autouse=True)
+def no_real_sleep(monkeypatch):     #Prevents tests from sleeping and records delays to verify
+    recorded_delays = []
+    def mock_sleep(seconds):
+        recorded_delays.append(seconds)
+    monkeypatch.setattr("time.sleep", mock_sleep)
+    return recorded_delays

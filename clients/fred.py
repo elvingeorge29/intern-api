@@ -1,5 +1,7 @@
 import requests
 from config import FRED_API_KEY
+from clients.retry import get_with_retry
+
 
 def fetch_observations(series_id, start):
     url = "https://api.stlouisfed.org/fred/series/observations"
@@ -10,7 +12,7 @@ def fetch_observations(series_id, start):
         "observation_start": start
     }
     try:
-        response = requests.get(url, params=params, timeout=10)
+        response = get_with_retry(url, params=params, timeout=10)
         response.raise_for_status()
         return response.json()["observations"]
     except requests.exceptions.HTTPError as e:
