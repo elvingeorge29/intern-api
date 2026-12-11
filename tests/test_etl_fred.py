@@ -1,6 +1,16 @@
 import pytest
 from datetime import date
-from etl.fred import transform
+from etl.fred import transform, run
+import logging
+
+def test_missing_api_key_returns_1(monkeypatch, caplog):
+    caplog.set_level(logging.INFO)
+    import etl.fred as fred_module
+    monkeypatch.setattr(fred_module, "FRED_API_KEY", None)
+    
+    exit_code = run()
+    assert exit_code == 1
+    assert "FRED_API_KEY is missing" in caplog.text
 
 SAMPLE_FRED_RESPONSE = [
     {"date": "2026-11-16", "value": "89.53"},
@@ -32,3 +42,11 @@ def test_transform_rejects_bad_date():
     rows, rejected = transform(raw)
     assert len(rows) == 0
     assert rejected == 1
+
+def test_missing_api_key_returns_1(monkeypatch, caplog):
+    import etl.fred as fred_module
+    monkeypatch.setattr(fred_module, "FRED_API_KEY", None)
+    
+    exit_code = run()
+    assert exit_code == 1
+    assert "FRED_API_KEY is missing" in caplog.text

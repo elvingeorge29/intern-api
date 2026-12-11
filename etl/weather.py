@@ -1,4 +1,6 @@
 import sys
+import logging
+logger = logging.getLogger(__name__)
 from datetime import date
 from clients.weather import fetch_daily_weather
 from database import SessionLocal
@@ -73,24 +75,34 @@ def load(rows):
         db.close()
 
 def run():
-    print("Extracting weather data...")
+    logger.info("Extracting weather data...")
     raw_data, failed = extract()
     
-    print(f"Transforming {len(raw_data)} locations...")
+    logger.info(f"Transforming {len(raw_data)} locations...")
     rows, rejected = transform(raw_data)
-    print(f"Transformed {len(rows)} rows, rejected {rejected}.")
+    logger.info(f"Transformed {len(rows)} rows, rejected {rejected}.")
     
     try:
         saved = load(rows)
-        print(f"Saved {saved} rows to the database.")
+        logger.info(f"Saved {saved} rows to the database.")
     except Exception as e:
-        print(f"ERROR: Failed to save data: {e}")
+        logger.error(f"ERROR: Failed to save data: {e}")
         sys.exit(1)
     
     if failed:
-        print(f"Failed to fetch data for: {', '.join(failed)}")
+        logger.warning(f"Failed to fetch data for: {', '.join(failed)}")
         return 1
     return 0
 
 if __name__ == "__main__":
-    sys.exit(run())
+    import sys 
+    from logging_config import setup_logging
+    
+    logger = setup_logging("weather")
+    try:
+        exit_code = run()
+        logger.info(f"Run finished with exit code {exit_code}.")
+        sys.exit(exit_code)
+    except Exception:
+        logger.exception("Unexpected crash")
+        sys.exit(1)

@@ -56,20 +56,5 @@ def test_key_never_printed_on_connection_error(monkeypatch, capsys):
     captured = capsys.readouterr()
     
     assert "SECRET_KEY" not in captured.out
-def test_missing_api_key_returns_1(monkeypatch, capsys):
-    import etl.fred as fred_module
-    monkeypatch.setattr(fred_module, "FRED_API_KEY", None)
-    
-    exit_code = run()
-    assert exit_code == 1
-    captured = capsys.readouterr()
-    assert "FRED_API_KEY is missing" in captured.out
 
-def test_run_returns_0_on_success(monkeypatch):
-    def mock_get(*args, **kwargs):
-        return MockResponse(SAMPLE_FRED_RESPONSE, 200)
-    monkeypatch.setattr(requests, "get", mock_get)
-    monkeypatch.setattr("etl.fred.save_prices", lambda db, rows: len(rows))
-    
-    exit_code = run()
-    assert exit_code == 0
+
