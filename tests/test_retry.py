@@ -20,7 +20,7 @@ def test_retry_on_timeout_then_success(monkeypatch, no_real_sleep):
         nonlocal call_count
         call_count += 1
         if call_count == 1:
-            raise requests.exceptions.Timeout("Timeout")
+            raise requests.exceptions.Timeout("Timeout connecting to https://api.stlouisfed.org?api_key=SECRET_KEY")
         return MockResponse({"data": "ok"}, 200)
     monkeypatch.setattr(requests, "get", mock_get)
     
@@ -32,7 +32,7 @@ def test_retry_on_timeout_then_success(monkeypatch, no_real_sleep):
 def test_gives_up_after_3_attempts(monkeypatch, no_real_sleep):
     """Test: Gives up after 3 failed attempts with the right delays."""
     def mock_get(*args, **kwargs):
-        raise requests.exceptions.ConnectionError("Connection failed")
+        raise requests.exceptions.ConnectionError("Failed to connect to https://api.stlouisfed.org?api_key=SECRET_KEY")
     monkeypatch.setattr(requests, "get", mock_get)
     
     with pytest.raises(requests.exceptions.ConnectionError):
@@ -83,3 +83,14 @@ def test_follows_retry_after(monkeypatch, no_real_sleep):
     assert response.status_code == 200
     assert len(no_real_sleep) == 1
     assert no_real_sleep[0] == 5  #Waited 5s (from header)
+    
+def test_no_key_in_retry_log(monkeypatch, caplog):
+    """Test: The API key should never appear in retry logs."""
+    def mock_get(*args, **kwargs):
+        raise requests.exceptions.ConnectionError("Failed to connect to https://api.stlouisfed.org?api_key=SECRET_KEY")
+    monkeypatch.setattr(requests, "get", mock_get)
+    
+    with pytest.raises(requests.exceptions.ConnectionError):
+        get_with_retry("https://example.com", {})
+    
+    assert "SECRET_KEY" not in caplog.text

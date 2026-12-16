@@ -1,8 +1,10 @@
 import logging 
-import os 
+from pathlib import Path  
 
 def setup_logging(name):
-    os.makedirs("logs", exist_ok = True)
+    base_dir = Path(__file__).resolve().parent 
+    logs_dir = base_dir / "logs"
+    logs_dir.mkdir(exist_ok=True)
 
     logger = logging.getLogger(name)
     logger.setLevel(logging.INFO)
@@ -13,7 +15,7 @@ def setup_logging(name):
     formatter = logging.Formatter(
       "%(asctime)s - %(levelname)s - %(name)s - %(message)s"  
     )
-    file_handler = logging.FileHandler(f"logs/{name}.log")
+    file_handler = logging.FileHandler(logs_dir / f"{name}.log")
     file_handler.setLevel(logging.INFO)
     file_handler.setFormatter(formatter)
     

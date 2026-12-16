@@ -56,7 +56,7 @@ def test_run_returns_0_on_success(monkeypatch):
     def mock_get(*args, **kwargs):
         return MockResponse(SAMPLE_DATA, 200)
     monkeypatch.setattr(requests, "get", mock_get)
-    monkeypatch.setattr("etl.weather.save_weather", lambda db, rows: len(rows))
+    monkeypatch.setattr("etl.weather.load", lambda rows: len(rows))
     
     exit_code = run()
     assert exit_code == 0
@@ -65,6 +65,7 @@ def test_run_returns_1_on_failure(monkeypatch):
     def mock_get(*args, **kwargs):
         return MockResponse({"error": "Bad Request"}, 400)
     monkeypatch.setattr(requests, "get", mock_get)
+    monkeypatch.setattr("etl.weather.load", lambda rows: 0)
     
     exit_code = run()
     assert exit_code == 1
