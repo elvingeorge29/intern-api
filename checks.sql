@@ -52,3 +52,38 @@ SELECT 'weather_impossible_temp', COUNT(*)
 FROM daily_weather
 WHERE temperature_2m_max > 57 OR temperature_2m_max < -90
    OR temperature_2m_min > 57 OR temperature_2m_min < -90;
+
+-- The last 7 days side by side (per location)
+SELECT 
+    location_name,
+    date,
+    temperature_2m_max,
+    temperature_2m_min,
+    precipitation_mm
+FROM daily_weather
+WHERE date >= CURRENT_DATE - INTERVAL '7 days'
+ORDER BY location_name, date;
+
+-- The latest date with a value and total row count per series
+SELECT 
+    series_id,
+    MAX(date) FILTER (WHERE value IS NOT NULL) AS latest_value_date,
+    COUNT(*) AS total_rows
+FROM commodity_prices
+GROUP BY series_id
+ORDER BY series_id;
+
+-- Weather in the future
+SELECT COUNT(*) AS future_weather_rows
+FROM daily_weather
+WHERE date > CURRENT_DATE;
+
+-- Weather for today or later
+SELECT COUNT(*) AS today_or_later_weather_rows
+FROM daily_weather
+WHERE date >= CURRENT_DATE;
+
+-- Prices in the future
+SELECT COUNT(*) AS future_price_rows
+FROM commodity_prices
+WHERE date > CURRENT_DATE;

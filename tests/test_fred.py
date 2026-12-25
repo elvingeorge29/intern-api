@@ -27,7 +27,7 @@ def test_fetch_observations_sends_correct_params(monkeypatch):
     assert captured_params["file_type"] == "json"
     assert captured_params["observation_start"] == "2026-01-01"
 
-def test_fetch_observations_400_returns_none(monkeypatch, capsys):
+def test_fetch_observations_400_returns_none(monkeypatch, caplog):
     def mock_get(*args, **kwargs):
         return MockResponse({"error": "Bad Request"}, 400)
     monkeypatch.setattr(requests, "get", mock_get)
@@ -35,26 +35,22 @@ def test_fetch_observations_400_returns_none(monkeypatch, capsys):
     result = fetch_observations("DCOILWTICO", "2026-01-01")
     assert result is None
     
-    captured = capsys.readouterr()
-    assert "HTTP Error" in captured.out
+    assert "HTTP Error" in caplog.text
 
-def test_key_never_printed_on_http_error(monkeypatch, capsys):
+def test_key_never_printed_on_http_error(monkeypatch, caplog):
     def mock_get(*args, **kwargs):
         return MockResponse({"error": "Bad Request"}, 400, url="https://api.stlouisfed.org?api_key=SECRET_KEY")
     monkeypatch.setattr(requests, "get", mock_get)
     
     fetch_observations("DCOILWTICO", "2026-01-01")    
-    captured = capsys.readouterr()
-    assert "SECRET_KEY" not in captured.out
+    assert "SECRET_KEY" not in caplog.text
 
-def test_key_never_printed_on_connection_error(monkeypatch, capsys):
+def test_key_never_printed_on_connection_error(monkeypatch, caplog):
     def mock_get(*args, **kwargs):
         raise requests.exceptions.ConnectionError("Failed to connect to https://api.stlouisfed.org?api_key=SECRET_KEY")
     monkeypatch.setattr(requests, "get", mock_get)
     
-    fetch_observations("DCOILWTICO", "2026-01-01")
-    captured = capsys.readouterr()
-    
-    assert "SECRET_KEY" not in captured.out
+    fetch_observations("DCOILWTICO", "2026-01-01")    
+    assert "SECRET_KEY" not in caplog.text
 
 

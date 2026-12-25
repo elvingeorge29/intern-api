@@ -42,15 +42,18 @@ def transform(raw_data):
         try:
             for date_str, high, low, precip in zip(dates, highs, lows, precips, strict=True):
                 if high is None or low is None:
-                    rejected += 1
+                    logger.warning(f"Missing temperature for {location} on {date_str}.")
                     continue
                 if high < -90 or high > 57 or low < -90 or low > 57:
+                    logger.warning(f"Rejected {location} {date_str}: temperature {high}/{low} is impossible.")
                     rejected += 1
                     continue
                 if high < low:
+                    logger.warning(f"Rejected {location} {date_str}: high {high} is below low {low}.")
                     rejected += 1
                     continue
                 if precip is not None and precip < 0:
+                    logger.warning(f"Rejected {location} {date_str}: negative precipitation {precip}.")
                     rejected += 1
                     continue
                 row = {
@@ -62,6 +65,7 @@ def transform(raw_data):
                 }
                 transformed.append(row)
         except (ValueError, TypeError):
+            logger.warning(f"Rejected all rows for {location}: mismatched arrays.")
             rejected += len(dates)
             transformed = [r for r in transformed if r["location"] != location]
     return transformed, rejected
@@ -87,17 +91,20 @@ def run():
         logger.info(f"Saved {saved} rows to the database.")
     except Exception as e:
         logger.error(f"ERROR: Failed to save data: {e}")
-        sys.exit(1)
+        return 1
+    
+    if saved == 0:
+        logger.error("No rows were saved. Treating as a failed run.")
+        return 1
     
     if failed:
-        logger.warning(f"Failed to fetch data for: {', '.join(failed)}")
+        logger.error(f"Failed to fetch data for: {', '.join(failed)}")
         return 1
     return 0
 
 if __name__ == "__main__":
     import sys 
     from logging_config import setup_logging
-    
     logger = setup_logging("weather")
     try:
         exit_code = run()

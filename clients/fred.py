@@ -1,7 +1,9 @@
 import requests
+import logging
 from config import FRED_API_KEY
 from clients.retry import get_with_retry
 
+logger = logging.getLogger(__name__)
 
 def fetch_observations(series_id, start):
     url = "https://api.stlouisfed.org/fred/series/observations"
@@ -16,8 +18,8 @@ def fetch_observations(series_id, start):
         response.raise_for_status()
         return response.json()["observations"]
     except requests.exceptions.HTTPError as e:
-        print(f"HTTP Error for {series_id}: {e.response.text}")
+        logger.warning(f"HTTP Error for {series_id}: {e.response.text}")
         return None
     except requests.exceptions.RequestException:
-        print(f"Network Error occurred for {series_id}.")
+        logger.warning(f"Network Error occurred for {series_id}.")
         return None

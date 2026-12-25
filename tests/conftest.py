@@ -70,7 +70,8 @@ class MockResponse:
         self.json_data = json_data                              #Save fake data so .json() can return 
         self.status_code = status_code                          #Save the status code so raise_for_status can check it 
         self.text = "Mock error text"                           #Fake error text for errors
-        self.url = url                                          #Save URL 
+        self.url = url                                          #Save URL
+        self.headers = headers or {}                            #Save Headers 
 
     def json(self):                         #Mimics .json() method 
         return self.json_data               #Returns saved fake data 

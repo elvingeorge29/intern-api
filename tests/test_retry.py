@@ -94,3 +94,64 @@ def test_no_key_in_retry_log(monkeypatch, caplog):
         get_with_retry("https://example.com", {})
     
     assert "SECRET_KEY" not in caplog.text
+
+def test_no_retry_on_401(monkeypatch, no_real_sleep):
+    """Test: A 401 error is NOT retried."""
+    def mock_get(*args, **kwargs):
+        return MockResponse({"error": "Unauthorized"}, 401)
+    monkeypatch.setattr(requests, "get", mock_get)
+    
+    with pytest.raises(requests.exceptions.HTTPError):
+        get_with_retry("https://example.com", {})
+    assert len(no_real_sleep) == 0
+
+def test_no_retry_on_404(monkeypatch, no_real_sleep):
+    """Test: A 404 error is NOT retried."""
+    def mock_get(*args, **kwargs):
+        return MockResponse({"error": "Not Found"}, 404)
+    monkeypatch.setattr(requests, "get", mock_get)
+    
+    with pytest.raises(requests.exceptions.HTTPError):
+        get_with_retry("https://example.com", {})
+    assert len(no_real_sleep) == 0
+
+def test_retry_on_503_then_success(monkeypatch, no_real_sleep):
+    """Test: A 503 error is retried, then succeeds."""
+    call_count = 0
+    def mock_get(*args, **kwargs):
+        nonlocal call_count
+        call_count += 1
+        if call_count == 1:
+            return MockResponse({"error": "Service Unavailable"}, 503)
+        return MockResponse({"data": "ok"}, 200)
+    monkeypatch.setattr(requests, "get", mock_get)
+    
+    response = get_with_retry("https://example.com", {})
+    assert response.status_code == 200
+    assert len(no_real_sleep) == 1
+
+def test_retry_on_429_then_success(monkeypatch, no_real_sleep):
+    """Test: A 429 error is retried, then succeeds."""
+    call_count = 0
+    def mock_get(*args, **kwargs):
+        nonlocal call_count
+        call_count += 1
+        if call_count == 1:
+            return MockResponse({"error": "Too Many Requests"}, 429, headers={"Retry-After": "5"})
+        return MockResponse({"data": "ok"}, 200)
+    monkeypatch.setattr(requests, "get", mock_get)
+    
+    response = get_with_retry("https://example.com", {})
+    assert response.status_code == 200
+    assert len(no_real_sleep) == 1
+    assert no_real_sleep[0] == 5
+
+def test_5xx_never_recovers_raises(monkeypatch, no_real_sleep):
+    """Test: A 5xx that never recovers raises an error."""
+    def mock_get(*args, **kwargs):
+        return MockResponse({"error": "Server Error"}, 500)
+    monkeypatch.setattr(requests, "get", mock_get)
+    
+    with pytest.raises(requests.exceptions.HTTPError):
+        get_with_retry("https://example.com", {})
+    assert len(no_real_sleep) == 2

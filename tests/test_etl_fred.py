@@ -1,5 +1,7 @@
 import pytest
+import requests
 from datetime import date
+from tests.conftest import MockResponse
 from etl.fred import transform, run
 import logging
 
@@ -50,3 +52,22 @@ def test_missing_api_key_returns_1(monkeypatch, caplog):
     exit_code = run()
     assert exit_code == 1
     assert "FRED_API_KEY is missing" in caplog.text
+
+def test_transform_keeps_negative_price():
+    """Test: A negative price is kept (e.g., WTI went negative in 2020)."""
+    data = [{"date": "2020-04-20", "value": "-36.98"}]
+    raw = [{"series": {"id": "DCOILWTICO"}, "data": data}]
+    rows, rejected = transform(raw)
+    assert len(rows) == 1
+    assert rejected == 0
+    assert rows[0]["value"] == -36.98
+
+def test_run_returns_1_when_series_fails(monkeypatch):
+    """Test: run() returns 1 when a series fails."""
+    def mock_get(*args, **kwargs):
+        return MockResponse({"error": "Bad Request"}, 400)
+    monkeypatch.setattr(requests, "get", mock_get)
+    monkeypatch.setattr("etl.fred.load", lambda rows: len(rows))
+    
+    exit_code = run()
+    assert exit_code == 1

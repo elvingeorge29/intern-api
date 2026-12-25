@@ -69,3 +69,85 @@ def test_run_returns_1_on_failure(monkeypatch):
     
     exit_code = run()
     assert exit_code == 1
+    
+def test_transform_rejects_impossible_temperature():
+    """Test: A temperature of 999 is rejected."""
+    data = {
+        "daily": {
+            "time": ["2026-11-20"],
+            "temperature_2m_max": [999.0],
+            "temperature_2m_min": [5.0],
+            "precipitation_sum": [0.0]
+        }
+    }
+    raw = [{"location": "Test City", "data": data}]
+    rows, rejected = transform(raw)
+    assert len(rows) == 0
+    assert rejected == 1
+
+def test_transform_rejects_low_above_high():
+    """Test: A low above the high is rejected."""
+    data = {
+        "daily": {
+            "time": ["2026-11-20"],
+            "temperature_2m_max": [5.0],
+            "temperature_2m_min": [10.0],
+            "precipitation_sum": [0.0]
+        }
+    }
+    raw = [{"location": "Test City", "data": data}]
+    rows, rejected = transform(raw)
+    assert len(rows) == 0
+    assert rejected == 1
+
+def test_transform_rejects_negative_precipitation():
+    """Test: Negative precipitation is rejected."""
+    data = {
+        "daily": {
+            "time": ["2026-11-20"],
+            "temperature_2m_max": [10.0],
+            "temperature_2m_min": [5.0],
+            "precipitation_sum": [-1.0]
+        }
+    }
+    raw = [{"location": "Test City", "data": data}]
+    rows, rejected = transform(raw)
+    assert len(rows) == 0
+    assert rejected == 1
+
+def test_transform_rejects_no_daily_block():
+    """Test: A response with no daily block is rejected."""
+    raw = [{"location": "Test City", "data": {}}]
+    rows, rejected = transform(raw)
+    assert len(rows) == 0
+    assert rejected == 1
+
+def test_transform_rejects_bad_date():
+    """Test: A bad date is rejected."""
+    data = {
+        "daily": {
+            "time": ["not-a-date"],
+            "temperature_2m_max": [10.0],
+            "temperature_2m_min": [5.0],
+            "precipitation_sum": [0.0]
+        }
+    }
+    raw = [{"location": "Test City", "data": data}]
+    rows, rejected = transform(raw)
+    assert len(rows) == 0
+    assert rejected == 1
+
+def test_transform_missing_value_is_warning_not_rejection():
+    """Test: A missing value (None) is a warning, not a rejection."""
+    data = {
+        "daily": {
+            "time": ["2026-11-20"],
+            "temperature_2m_max": [None],
+            "temperature_2m_min": [5.0],
+            "precipitation_sum": [0.0]
+        }
+    }
+    raw = [{"location": "Test City", "data": data}]
+    rows, rejected = transform(raw)
+    assert len(rows) == 0
+    assert rejected == 0  

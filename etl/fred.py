@@ -76,13 +76,14 @@ def load(rows):
         db.close()
 
 def run():
-    if not FRED_API_KEY: 
-        logger.error("ERROR: FRED_API_KEY is missing. Add it to .env file")
-        return 1 
-    logger.info("Extracting weather data...")
+    if not FRED_API_KEY:
+        logger.error("FRED_API_KEY is missing. Add it to .env file")
+        return 1
+    
+    logger.info("Extracting FRED data...")
     raw_data, failed = extract()
     
-    logger.info(f"Transforming {len(raw_data)} locations...")
+    logger.info(f"Transforming {len(raw_data)} series...")
     rows, rejected = transform(raw_data)
     logger.info(f"Transformed {len(rows)} rows, rejected {rejected}.")
     
@@ -91,17 +92,20 @@ def run():
         logger.info(f"Saved {saved} rows to the database.")
     except Exception as e:
         logger.error(f"ERROR: Failed to save data: {e}")
-        sys.exit(1)
+        return 1
+    
+    if saved == 0:
+        logger.error("No rows were saved. Treating as a failed run.")
+        return 1
     
     if failed:
-        logger.warning(f"Failed to fetch data for: {', '.join(failed)}")
+        logger.error(f"Failed to fetch data for: {', '.join(failed)}")
         return 1
     return 0
 
 if __name__ == "__main__":
     import sys
     from logging_config import setup_logging
-    
     logger = setup_logging("fred")
     try:
         exit_code = run()
