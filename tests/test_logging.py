@@ -54,11 +54,11 @@ def test_second_setup_appends(tmp_logging):
     logger1 = setup_logging("test_append")
     logger1.info("first run")
     
-    # Flush before closing handlers
+    #Flush before closing handlers
     for handler in logging.getLogger().handlers:
         handler.flush()
     
-    # Clear handlers so setup_logging creates new ones
+    #Clear handlers so setup_logging creates new ones
     root = logging.getLogger()
     for handler in root.handlers[:]:
         root.removeHandler(handler)

@@ -43,6 +43,14 @@ def transform(raw_data):
             for date_str, high, low, precip in zip(dates, highs, lows, precips, strict=True):
                 if high is None or low is None:
                     logger.warning(f"Missing temperature for {location} on {date_str}.")
+                    row = {
+                        "location": location,
+                        "date": date.fromisoformat(date_str),
+                        "high_c": high, 
+                        "low_c": low, 
+                        "precip_mm": precip
+                    }
+                    transformed.append(row)
                     continue
                 if high < -90 or high > 57 or low < -90 or low > 57:
                     logger.warning(f"Rejected {location} {date_str}: temperature {high}/{low} is impossible.")

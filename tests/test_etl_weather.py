@@ -137,8 +137,8 @@ def test_transform_rejects_bad_date():
     assert len(rows) == 0
     assert rejected == 1
 
-def test_transform_missing_value_is_warning_not_rejection():
-    """Test: A missing value (None) is a warning, not a rejection."""
+def test_transform_saves_missing_value_row():
+    """Test: A missing temperature row is saved with None values."""
     data = {
         "daily": {
             "time": ["2026-11-20"],
@@ -149,5 +149,6 @@ def test_transform_missing_value_is_warning_not_rejection():
     }
     raw = [{"location": "Test City", "data": data}]
     rows, rejected = transform(raw)
-    assert len(rows) == 0
-    assert rejected == 0  
+    assert len(rows) == 1          # Row is saved
+    assert rows[0]["high_c"] is None
+    assert rejected == 0

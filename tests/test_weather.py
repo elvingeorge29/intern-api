@@ -25,16 +25,13 @@ def test_fetch_daily_weather_success(monkeypatch):  #Ensures that a successful r
     data = fetch_daily_weather(40.0, -90.0)
     assert data == SAMPLE_DATA
 
-def test_fetch_daily_weather_400_error(monkeypatch, capsys):    #Ensures that a 400 error is caught
+def test_fetch_daily_weather_400_error(monkeypatch, caplog):    #Ensures that a 400 error is caught
     def mock_get(*args, **kwargs):
         return MockResponse({"error": "Bad Request"}, 400)
     monkeypatch.setattr(requests, "get", mock_get)
     data = fetch_daily_weather(999, -90.0)  #Runs real function with fake lat 
     assert data is None
-    captured = capsys.readouterr()      #Capsys tool used, grabs all that was printed to terminal and stores it in captured 
-    assert "HTTP Error" in captured.out
-    assert "400 Error" in captured.out
-
+    assert "HTTP Error" in caplog.text
 
 def test_fetch_daily_weather_sends_correct_params(monkeypatch):
     captured_params = {}

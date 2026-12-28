@@ -9,10 +9,12 @@ def setup_logging(name):
     logger = logging.getLogger()      #Root Logger Returned so child loggers inherit the handlers
     logger.setLevel(logging.INFO)     #Set Min level to INFO 
 
-    for handler in logger.handlers:
-        if isinstance(handler, logging.FileHandler) and handler.baseFilename == str(log_file):
-            return logger
+    log_file = logs_dir / f"{name}.log"
 
+    for handler in logger.handlers[:]:
+        handler.close() 
+        logger.removeHandler(handler)
+      
     formatter = logging.Formatter(
       "%(asctime)s - %(levelname)s - %(name)s - %(message)s"  #Log Format: time, level, name, message
     )

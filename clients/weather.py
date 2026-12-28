@@ -1,5 +1,8 @@
+import logging
 import requests
 from clients.retry import get_with_retry
+
+logger = logging.getLogger(__name__)
 
 def fetch_daily_weather(latitude, longitude):
     url = "https://api.open-meteo.com/v1/forecast"
@@ -16,8 +19,8 @@ def fetch_daily_weather(latitude, longitude):
         response.raise_for_status()
         return response.json()
     except requests.exceptions.HTTPError as e:
-        print(f"HTTP Error: {e}")
+        logger.warning(f"HTTP Error: {e}")
         return None
     except requests.exceptions.RequestException as e:
-        print(f"Network Error: {e}")
+        logger.warning(f"Network Error: {e}")
         return None
