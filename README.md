@@ -39,13 +39,18 @@ python -m pytest -v
 - `routers/books.py`: All the endpoints for the `/books` resource.
 - `models.py`: SQLAlchemy database models.
 
-## Weather Client
+## Data pipelines
 
-The `clients/weather.py` script fetches weather data for multiple locations.
+The project has two ETL pipelines:
 
-To run:
+- `etl/weather.py`: Fetches weather data from Open-Meteo for three locations and saves it to `daily_weather`.
+- `etl/fred.py`: Fetches commodity prices from FRED for five series and saves it to `commodity_prices`.
+
+### How to run
+
 ```bash
-python -m clients.weather
+python -m etl.weather
+python -m etl.fred
 ```
 
 ## Database Tables

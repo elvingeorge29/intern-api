@@ -55,14 +55,20 @@ WHERE temperature_2m_max > 57 OR temperature_2m_max < -90
 
 -- The last 7 days side by side (per location)
 SELECT 
-    location_name,
     date,
-    temperature_2m_max,
-    temperature_2m_min,
-    precipitation_mm
+    MAX(CASE WHEN location_name = 'Des Moines' THEN temperature_2m_max END) AS des_moines_high,
+    MAX(CASE WHEN location_name = 'Des Moines' THEN temperature_2m_min END) AS des_moines_low, 
+    MAX(CASE WHEN location_name = 'Des Moines' THEN precipitation_mm END) AS des_moines_precip, 
+    MAX(CASE WHEN location_name = 'Midland' THEN temperature_2m_max END) AS midland_high,
+    MAX(CASE WHEN location_name = 'Midland' THEN temperature_2m_min END) AS midland_low, 
+    MAX(CASE WHEN location_name = 'Midland' THEN precipitation_mm END) AS midland_precip,
+    MAX(CASE WHEN location_name = 'Wichita' THEN temperature_2m_max END) AS wichita_high,
+    MAX(CASE WHEN location_name = 'Wichita' THEN temperature_2m_min END) AS wichita_low, 
+    MAX(CASE WHEN location_name = 'Wichita' THEN precipitation_mm END) AS wichita_precip
 FROM daily_weather
 WHERE date >= CURRENT_DATE - INTERVAL '7 days'
-ORDER BY location_name, date;
+GROUP BY date
+ORDER BY date;
 
 -- The latest date with a value and total row count per series
 SELECT 
