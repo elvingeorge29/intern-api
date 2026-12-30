@@ -79,6 +79,8 @@ FROM commodity_prices
 GROUP BY series_id
 ORDER BY series_id;
 
+-- CURRENT_DATE is the database server's "today" (Postgres's time zone, usually UTC or the system's local time zone).
+-- For future-date checks, it doesn't matter much: a row dated "tomorrow" in any time zone is still a future date.
 -- Weather in the future
 SELECT COUNT(*) AS future_weather_rows
 FROM daily_weather

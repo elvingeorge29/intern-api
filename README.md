@@ -84,3 +84,12 @@ The project has two ETL pipelines:
 ```bash
 python -m etl.weather
 python -m etl.fred
+
+## Running every day
+
+### Setting up the scheduled jobs
+
+The pipelines run automatically every morning via macOS launchd:
+
+```bash
+./scripts/register_jobs.sh
