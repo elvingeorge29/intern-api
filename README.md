@@ -72,24 +72,3 @@ The composite keys make duplicate rows impossible. Running the clients multiple 
 
 Both `storage.save_weather()` and `storage.save_prices()` use SQLAlchemy's `ON CONFLICT DO UPDATE` to ensure idempotency. If a row already exists, it is updated with the new values instead of being duplicated.
 
-## Data pipelines
-
-The project has two ETL pipelines:
-
-- `etl/weather.py`: Fetches weather data from Open-Meteo for three locations and saves it to `daily_weather`.
-- `etl/fred.py`: Fetches commodity prices from FRED for five series and saves it to `commodity_prices`.
-
-### How to run
-
-```bash
-python -m etl.weather
-python -m etl.fred
-
-## Running every day
-
-### Setting up the scheduled jobs
-
-The pipelines run automatically every morning via macOS launchd:
-
-```bash
-./scripts/register_jobs.sh

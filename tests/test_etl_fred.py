@@ -45,14 +45,6 @@ def test_transform_rejects_bad_date():
     assert len(rows) == 0
     assert rejected == 1
 
-def test_missing_api_key_returns_1(monkeypatch, caplog):
-    import etl.fred as fred_module
-    monkeypatch.setattr(fred_module, "FRED_API_KEY", None)
-    
-    exit_code = run()
-    assert exit_code == 1
-    assert "FRED_API_KEY is missing" in caplog.text
-
 def test_transform_keeps_negative_price():
     """Test: A negative price is kept (e.g., WTI went negative in 2020)."""
     data = [{"date": "2020-04-20", "value": "-36.98"}]

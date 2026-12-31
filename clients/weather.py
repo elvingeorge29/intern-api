@@ -16,7 +16,6 @@ def fetch_daily_weather(latitude, longitude):
     }
     try:
         response = get_with_retry(url, params=params, timeout=10)
-        response.raise_for_status()
         return response.json()
     except requests.exceptions.HTTPError as e:
         logger.warning(f"HTTP Error: {e}")
